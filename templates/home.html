@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}DentAI | Clinical AI Dental Disease Detection & Tooth Analysis{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="container hero-container">
+        <div class="hero-badge">Clinical AI Decision-Support System</div>
+        <h1 class="hero-title">Automated Dental Disease Detection & FDI Tooth Structure Analysis</h1>
+        <p class="hero-subtitle">
+            Empower your dental practice with instant deep-learning assistance. Analyze panoramic, periapical, and bitewing X-rays alongside high-resolution intraoral clinical photographs with sub-second accuracy.
+        </p>
+        <div class="hero-actions">
+            <a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-lg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                </svg>
+                Upload & Analyze Case
+            </a>
+            <a href="{{ url_for('about_page') }}" class="btn btn-outline-secondary btn-lg">
+                Explore Clinical Models
+            </a>
+        </div>
+        <div class="hero-metrics">
+            <div class="metric-card">
+                <span class="metric-val">92.6%</span>
+                <span class="metric-lbl">Pathology mAP@50</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-val">90.9%</span>
+                <span class="metric-lbl">Anatomical Dice Score</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-val">&lt; 0.5s</span>
+                <span class="metric-lbl">Inference Latency</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-val">32</span>
+                <span class="metric-lbl">FDI Teeth Automated</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Dual Modality Analysis Overview -->
+<section class="section bg-light">
+    <div class="container">
+        <div class="section-header text-center">
+            <h2 class="section-title">Comprehensive Multi-Modality Dental Diagnostic Support</h2>
+            <p class="section-subtitle">Tailored deep neural networks designed specifically for both radiological and optical dental presentations.</p>
+        </div>
+
+        <div class="grid grid-2 gap-8">
+            <div class="feature-card">
+                <div class="feature-icon bg-blue-subtle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                        <line x1="8" y1="21" x2="16" y2="21"/>
+                        <line x1="12" y1="17" x2="12" y2="21"/>
+                    </svg>
+                </div>
+                <h3 class="feature-title">Dental X-Ray Radiographs</h3>
+                <p class="feature-desc">Panoramic (OPG), periapical, and bitewing radiograph analysis. Accepts JPG, PNG, and 16-bit DICOM (.dcm) files with automatic window/level leveling.</p>
+                <ul class="feature-list">
+                    <li><span class="dot red"></span> <strong>Dental Caries:</strong> Crown & cervical radiolucencies</li>
+                    <li><span class="dot orange"></span> <strong>Periapical Lesions:</strong> Apical periodontitis & cysts</li>
+                    <li><span class="dot yellow"></span> <strong>Alveolar Bone Loss:</strong> Horizontal & vertical crestal resorption</li>
+                    <li><span class="dot purple"></span> <strong>Impacted Teeth:</strong> Third molars and angulation anomalies</li>
+                    <li><span class="dot blue"></span> <strong>Restorations & Implants:</strong> Amalgam, crowns, endodontic seals</li>
+                </ul>
+                <div class="feature-cta">
+                    <a href="{{ url_for('upload_page', modality='xray') }}" class="btn btn-sm btn-outline-primary">Analyze Radiograph &rarr;</a>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon bg-emerald-subtle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83M16.62 12l-5.74 9.94"/>
+                    </svg>
+                </div>
+                <h3 class="feature-title">Intraoral Clinical Photography</h3>
+                <p class="feature-desc">Surface-level photographic inspection using intraoral cameras and macro clinical digital photography.</p>
+                <ul class="feature-list">
+                    <li><span class="dot red"></span> <strong>Incipient & Cavitated Caries:</strong> Pit, fissure, and smooth surface decay</li>
+                    <li><span class="dot pink"></span> <strong>Gingivitis:</strong> Marginal erythema, edematous papillae, inflammation</li>
+                    <li><span class="dot amber"></span> <strong>Calculus & Plaque:</strong> Supragingival mineralized deposits</li>
+                    <li><span class="dot purple"></span> <strong>Tooth Discoloration:</strong> Intrinsic/extrinsic staining & fluorosis</li>
+                    <li><span class="dot slate"></span> <strong>Incisal Wear & Fractures:</strong> Attrition, erosion, and chipped edges</li>
+                </ul>
+                <div class="feature-cta">
+                    <a href="{{ url_for('upload_page', modality='intraoral') }}" class="btn btn-sm btn-outline-primary">Analyze Intraoral Photo &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Clinical Workflow Steps -->
+<section class="section">
+    <div class="container">
+        <div class="section-header text-center">
+            <h2 class="section-title">Seamless Four-Step Clinical Workflow</h2>
+            <p class="section-subtitle">Designed to integrate effortlessly into clinical dental operatory consultations.</p>
+        </div>
+
+        <div class="workflow-grid">
+            <div class="workflow-step">
+                <div class="step-number">1</div>
+                <h4>Upload & Validate</h4>
+                <p>Drag and drop JPG, PNG, or DICOM files. Integrated quality check validates resolution, exposure, and rejects non-dental photos.</p>
+            </div>
+            <div class="workflow-step">
+                <div class="step-number">2</div>
+                <h4>AI Multi-Model Read</h4>
+                <p>Deep neural architectures segment tooth anatomy (enamel, dentin, pulp, bone) and detect pathologies in under 500ms.</p>
+            </div>
+            <div class="workflow-step">
+                <div class="step-number">3</div>
+                <h4>Interactive FDI Odontogram</h4>
+                <p>Review side-by-side split screens, toggle overlay layers, inspect confidence scores, and navigate the clickable FDI tooth chart.</p>
+            </div>
+            <div class="workflow-step">
+                <div class="step-number">4</div>
+                <h4>Export PDF Report</h4>
+                <p>Download a publication-quality clinical report complete with patient info, annotated visuals, and doctor sign-off.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Try Demo Samples Section -->
+<section class="section bg-blue-subtle">
+    <div class="container text-center">
+        <h2 class="section-title">Try Instant Pre-Loaded Clinical Cases</h2>
+        <p class="section-subtitle">Test DentAI immediately with pre-loaded radiographs and photographs without searching for files.</p>
+        <div class="sample-btn-group">
+            <a href="{{ url_for('load_sample', sample_name='sample_panoramic_xray.png') }}" class="btn btn-white shadow-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon text-primary"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Panoramic X-Ray (Full Arch)
+            </a>
+            <a href="{{ url_for('load_sample', sample_name='sample_periapical_xray.png') }}" class="btn btn-white shadow-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon text-primary"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Periapical Radiograph
+            </a>
+            <a href="{{ url_for('load_sample', sample_name='sample_intraoral_photo.png') }}" class="btn btn-white shadow-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon text-emerald"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Intraoral Clinical Photo
+            </a>
+            <a href="{{ url_for('load_sample', sample_name='sample_dental_radiograph.dcm') }}" class="btn btn-white shadow-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon text-purple"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                DICOM 16-bit Dataset (.dcm)
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

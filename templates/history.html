@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Patient History Archives | DentAI Clinical Workspace{% endblock %}
+
+{% block content %}
+<div class="container history-container">
+    <div class="page-header flex-between">
+        <div>
+            <h1 class="page-title">Patient Diagnostic History & Archives</h1>
+            <p class="page-subtitle">Search, review, and re-export past clinical radiographic examinations and AI diagnostic assessments.</p>
+        </div>
+        <div>
+            <a href="{{ url_for('upload_page') }}" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                New Patient Case
+            </a>
+        </div>
+    </div>
+
+    <!-- Search and Filter Bar -->
+    <div class="history-filter-bar">
+        <div class="search-input-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="historySearchInput" class="form-control search-input" placeholder="Search by Patient ID, Symptoms, or Modality..." onkeyup="filterHistoryTable()">
+        </div>
+    </div>
+
+    <!-- Patient Records Table -->
+    <div class="history-table-card">
+        <div class="table-responsive">
+            <table class="history-table" id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Case #</th>
+                        <th>Patient ID</th>
+                        <th>Age / Gender</th>
+                        <th>Modality</th>
+                        <th>Date & Time</th>
+                        <th>Pathologies Found</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if not analyses %}
+                    <tr>
+                        <td colspan="7" class="text-center py-12 text-muted">
+                            <p class="text-base font-semibold">No diagnostic cases recorded yet.</p>
+                            <p class="text-sm">Upload a dental radiograph or intraoral photo to begin.</p>
+                            <a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-sm mt-4">Upload First Case</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                        {% for a in analyses %}
+                        <tr class="history-row">
+                            <td>
+                                <span class="case-id">DNT-{{ "%05d"|format(a.id) }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ a.patient_id }}</strong>
+                            </td>
+                            <td>
+                                {{ a.age or 'N/A' }} / {{ (a.gender or 'Unspecified')|capitalize }}
+                            </td>
+                            <td>
+                                <span class="modality-tag {{ 'tag-xray' if a.image_type == 'xray' else 'tag-photo' }}">
+                                    {{ "Radiograph" if a.image_type == 'xray' else "Intraoral Photo" }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="text-sm text-muted">{{ a.created_at }}</span>
+                            </td>
+                            <td>
+                                <span class="findings-badge-count">
+                                    {{ a.findings|length }} Finding(s)
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons-group">
+                                    <a href="{{ url_for('view_results', analysis_id=a.id) }}" class="btn btn-sm btn-outline-primary" title="View Diagnostic Results">
+                                        View Case
+                                    </a>
+                                    <a href="{{ url_for('download_report', analysis_id=a.id) }}" class="btn btn-sm btn-outline-secondary" target="_blank" title="Download Clinical PDF">
+                                        PDF Report
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmDeleteCase({{ a.id }})" title="Delete Record">
+                                        Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterHistoryTable() {
+    const input = document.getElementById("historySearchInput").value.toLowerCase();
+    const rows = document.querySelectorAll(".history-row");
+    rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? "" : "none";
+    });
+}
+
+function confirmDeleteCase(id) {
+    if (confirm("Are you sure you want to permanently delete Case #DNT-" + String(id).padStart(5, '0') + "? This action cannot be undone.")) {
+        fetch('/api/delete/' + id, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.reload();
+                } else {
+                    alert("Error deleting case: " + data.message);
+                }
+            })
+            .catch(err => alert("Request failed: " + err));
+    }
+}
+</script>
+{% endblock %}
+

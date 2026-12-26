@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Case Analysis #{{ analysis.id }} | DentAI Clinical Results{% endblock %}
+
+{% block content %}
+<div class="results-container">
+    <!-- Results Header Bar -->
+    <div class="results-header">
+        <div class="header-left">
+            <div class="case-meta">
+                <span class="badge-case">CASE #DNT-{{ "%05d"|format(analysis.id) }}</span>
+                <span class="badge-modality">{{ "Dental X-Ray Radiograph" if analysis.image_type == 'xray' else "Intraoral Clinical Photography" }}</span>
+                {% if analysis.modality_subtype %}
+                <span class="badge-sub">{{ analysis.modality_subtype|capitalize }}</span>
+                {% endif %}
+            </div>
+            <h1 class="results-title">Diagnostic Findings & Structure Segmentation</h1>
+            <p class="results-date">Examined: {{ analysis.created_at }} | Attending: {{ session.get('doctor_name', 'Attending Dentist') }}</p>
+        </div>
+
+        <div class="header-actions">
+            <a href="{{ url_for('download_report', analysis_id=analysis.id) }}" class="btn btn-primary" target="_blank">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                </svg>
+                Download Clinical PDF Report
+            </a>
+            <a href="{{ url_for('upload_page') }}" class="btn btn-outline-secondary">
+                New Analysis
+            </a>
+        </div>
+    </div>
+
+    <!-- Patient Demographics Ribbon -->
+    <div class="patient-ribbon">
+        <div class="ribbon-col">
+            <span class="ribbon-lbl">Patient Identifier</span>
+            <span class="ribbon-val">{{ analysis.patient_id }}</span>
+        </div>
+        <div class="ribbon-col">
+            <span class="ribbon-lbl">Age / Gender</span>
+            <span class="ribbon-val">{{ analysis.age or 'N/A' }} yrs / {{ (analysis.gender or 'Unspecified')|capitalize }}</span>
+        </div>
+        <div class="ribbon-col">
+            <span class="ribbon-lbl">Chief Complaint</span>
+            <span class="ribbon-val">{{ analysis.symptoms or 'Routine diagnostic checkup' }}</span>
+        </div>
+        <div class="ribbon-col">
+            <span class="ribbon-lbl">Quality Score</span>
+            <span class="ribbon-val text-success">
+                ✓ Diagnostic Grade (Sharpness: {{ analysis.quality_metrics.blur_score }})
+            </span>
+        </div>
+    </div>
+
+    <!-- Main Diagnostic Workspace (Split Screen & Overlays) -->
+    <div class="diagnostic-workspace-card">
+        <!-- Overlay Layer Controls & Zoom Toolbar -->
+        <div class="workspace-toolbar">
+            <div class="layer-toggles">
+                <span class="toolbar-label">Overlays:</span>
+                <label class="toggle-checkbox">
+                    <input type="checkbox" id="toggleBoxes" checked onchange="updateViewerOverlays()">
+                    <span class="toggle-indicator"></span>
+                    <span class="toggle-text">Pathology Bounding Boxes</span>
+                </label>
+                <label class="toggle-checkbox">
+                    <input type="checkbox" id="toggleTeeth" checked onchange="updateViewerOverlays()">
+                    <span class="toggle-indicator"></span>
+                    <span class="toggle-text">FDI Tooth Numbers (#11-48)</span>
+                </label>
+                <label class="toggle-checkbox">
+                    <input type="checkbox" id="toggleMasks" checked onchange="updateViewerOverlays()">
+                    <span class="toggle-indicator"></span>
+                    <span class="toggle-text">Tissue Segmentation (Enamel/Pulp/Bone)</span>
+                </label>
+            </div>
+
+            <div class="zoom-controls">
+                <span class="toolbar-label">Magnification:</span>
+                <button type="button" class="btn-tool" onclick="adjustZoom(1.2)" title="Zoom In">+</button>
+                <button type="button" class="btn-tool" onclick="adjustZoom(0.8)" title="Zoom Out">-</button>
+                <button type="button" class="btn-tool" onclick="resetZoom()" title="Reset 1:1">1:1</button>
+                <button type="button" class="btn-tool" onclick="fitToScreen()" title="Fit View">Fit</button>
+            </div>
+        </div>
+
+        <!-- Split Screen Viewers (Side-by-Side: Original vs. Annotated) -->
+        <div class="split-screen-grid" id="viewerContainer">
+            <!-- Left Panel: Original Unannotated Image -->
+            <div class="image-panel">
+                <div class="panel-header">
+                    <span class="panel-title">Original (Pre-Analysis)</span>
+                    <span class="panel-badge">DICOM / Standard</span>
+                </div>
+                <div class="canvas-viewport" id="viewportLeft">
+                    <img id="imgOriginal" src="{{ url_for('static', filename='uploads/' + analysis.stored_filename) }}" alt="Original Radiograph" class="diagnostic-img">
+                </div>
+            </div>
+
+            <!-- Right Panel: Annotated Clinical Overlay Canvas -->
+            <div class="image-panel">
+                <div class="panel-header">
+                    <span class="panel-title">DentAI Annotated Multi-Layer View</span>
+                    <span class="panel-badge highlight">AI Assisted</span>
+                </div>
+                <div class="canvas-viewport" id="viewportRight">
+                    <img id="imgAnnotated" src="{{ url_for('static', filename='uploads/' + analysis.annotated_filename) }}" alt="Annotated Radiograph" class="diagnostic-img">
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend for Anatomical & Pathology Colors -->
+        <div class="workspace-legend">
+            <div class="legend-group">
+                <span class="legend-title">Pathology Annotations:</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#ef4444"></span> Caries / Cavity</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#f97316"></span> Periapical Lesion</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#eab308"></span> Bone Loss</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#8b5cf6"></span> Impacted Tooth</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#3b82f6"></span> Filling / Crown</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#06b6d4"></span> Root Canal</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#ec4899"></span> Gingivitis</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#d97706"></span> Calculus</span>
+            </div>
+            <div class="legend-group">
+                <span class="legend-title">Tissue Layers:</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#4299e1"></span> Enamel</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#ecc94b"></span> Dentin</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#e53e3e"></span> Pulp</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#805ad5"></span> Root</span>
+                <span class="legend-item"><span class="color-swatch" style="background:#48bb78"></span> Bone</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive FDI Odontogram (World Dental Federation Tooth Chart) -->
+    <div class="odontogram-card">
+        <div class="card-header-flex">
+            <div>
+                <h3 class="card-title">Interactive FDI Two-Digit Odontogram</h3>
+                <p class="card-subtitle">Click on any tooth to isolate diagnostic findings, quadrant location, and treatment recommendations.</p>
+            </div>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="filterToothFindings(null)">Show All Teeth</button>
+            </div>
+        </div>
+
+        <div class="odontogram-wrapper" id="odontogramWrapper">
+            <!-- Rendered by odontogram.js -->
+        </div>
+
+        <div class="odontogram-selected-info hidden" id="selectedToothBar">
+            <span id="selectedToothText">Selected: Tooth #16 (Maxillary Right First Molar)</span>
+            <button type="button" class="btn-clear-selection" onclick="filterToothFindings(null)">&times; Clear Filter</button>
+        </div>
+    </div>
+
+    <!-- Diagnostic Findings Table & Clinical Recommendations -->
+    <div class="findings-and-charts-grid">
+        <!-- Findings Table -->
+        <div class="findings-table-card">
+            <div class="card-header-flex">
+                <h3 class="card-title">Detected Pathology Findings (<span id="findingsCount">{{ analysis.findings|length }}</span>)</h3>
+                <span class="card-badge">{{ analysis.findings|length }} Conditions Identified</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="findings-table" id="findingsTable">
+                    <thead>
+                        <tr>
+                            <th>FDI #</th>
+                            <th>Tooth Location</th>
+                            <th>Pathology Name</th>
+                            <th>Severity</th>
+                            <th>AI Confidence</th>
+                            <th>Clinical Recommendation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if not analysis.findings %}
+                        <tr>
+                            <td colspan="6" class="text-center py-8 text-muted">
+                                No significant dental caries, apical lesions, or periodontal pathologies detected.
+                            </td>
+                        </tr>
+                        {% else %}
+                            {% for f in analysis.findings %}
+                            <tr class="finding-row" data-tooth="{{ f.tooth_number }}" data-severity="{{ f.severity }}">
+                                <td>
+                                    {% if f.tooth_number %}
+                                    <span class="fdi-pill">#{{ f.tooth_number }}</span>
+                                    {% else %}
+                                    <span class="fdi-pill-muted">Gen</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ f.tooth_name or 'Dental Arcade' }}</strong>
+                                    {% if f.quadrant_name %}
+                                    <div class="text-xs text-muted">{{ f.quadrant_name }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="finding-color-tag" style="background: {{ f.color }};"></span>
+                                    <strong>{{ f.disease_name }}</strong>
+                                </td>
+                                <td>
+                                    {% if f.severity == 'severe' %}
+                                    <span class="badge-sev badge-sev-severe">Severe</span>
+                                    {% elif f.severity == 'moderate' %}
+                                    <span class="badge-sev badge-sev-moderate">Moderate</span>
+                                    {% else %}
+                                    <span class="badge-sev badge-sev-mild">Mild</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="conf-cell">
+                                        <div class="conf-bar-bg">
+                                            <div class="conf-bar-val" style="width: {{ (f.confidence * 100)|int }}%;"></div>
+                                        </div>
+                                        <span class="conf-text">{{ (f.confidence * 100)|int }}%</span>
+                                    </div>
+                                </td>
+                                <td class="rec-cell">
+                                    {{ f.recommendation }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Confidence Distribution Chart & Tissue Ratios -->
+        <div class="charts-card">
+            <h3 class="card-title">Confidence Distribution & Tissue Breakdown</h3>
+            <div class="chart-container">
+                <canvas id="confidenceChart" height="220"></canvas>
+            </div>
+
+            <div class="tissue-breakdown-list">
+                <h4 class="subhead">Segmented Tissue Area</h4>
+                {% set tissues = analysis.structures.tissue_layers or {} %}
+                {% if tissues %}
+                    {% for name, stats in tissues.items() %}
+                    <div class="tissue-stat-row">
+                        <span class="tissue-name">{{ name|capitalize }}</span>
+                        <div class="tissue-bar-bg">
+                            <div class="tissue-bar-val" style="width: {{ stats.area_percent }}%;"></div>
+                        </div>
+                        <span class="tissue-pct">{{ stats.area_percent }}%</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-sm text-muted">Intraoral photo surface representation.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Embedded JSON data for interactive client scripts
+    window.ANALYSIS_DATA = {
+        id: {{ analysis.id }},
+        image_type: "{{ analysis.image_type }}",
+        findings: {{ analysis.findings|tojson }},
+        teeth: {{ (analysis.structures.teeth or [])|tojson }},
+        tissues: {{ (analysis.structures.tissue_layers or {})|tojson }}
+    };
+</script>
+<script src="{{ url_for('static', filename='js/viewer.js') }}"></script>
+<script src="{{ url_for('static', filename='js/odontogram.js') }}"></script>
+{% endblock %}
+

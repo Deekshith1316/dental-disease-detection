@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Upload & Analyze | DentAI Clinical Workspace{% endblock %}
+
+{% block content %}
+<div class="container upload-page-container">
+    <div class="page-header">
+        <h1 class="page-title">Dental Image Upload & Diagnostic Analysis</h1>
+        <p class="page-subtitle">Select the diagnostic modality, input optional patient demographics, and upload high-resolution radiographs or clinical photos.</p>
+    </div>
+
+    <form id="uploadForm" action="{{ url_for('analyze_image') }}" method="POST" enctype="multipart/form-data" class="upload-grid-layout">
+        <!-- Left Column: Image Modality & Upload Zone -->
+        <div class="upload-left-card">
+            <!-- 1. Modality Selection -->
+            <div class="card-section">
+                <label class="section-label">1. Select Dental Modality <span class="required">*</span></label>
+                <div class="modality-selector">
+                    <label class="modality-option {% if selected_modality != 'intraoral' %}selected{% endif %}" id="modalityXrayLabel">
+                        <input type="radio" name="image_type" value="xray" id="radioXray" {% if selected_modality != 'intraoral' %}checked{% endif %}>
+                        <div class="modality-content">
+                            <div class="modality-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                                    <line x1="8" y1="21" x2="16" y2="21"/>
+                                    <line x1="12" y1="17" x2="12" y2="21"/>
+                                </svg>
+                            </div>
+                            <div class="modality-details">
+                                <span class="modality-name">Dental Radiograph (X-Ray)</span>
+                                <span class="modality-hint">Panoramic (OPG), Periapical, Bitewing</span>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="modality-option {% if selected_modality == 'intraoral' %}selected{% endif %}" id="modalityPhotoLabel">
+                        <input type="radio" name="image_type" value="intraoral" id="radioPhoto" {% if selected_modality == 'intraoral' %}checked{% endif %}>
+                        <div class="modality-content">
+                            <div class="modality-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83M16.62 12l-5.74 9.94"/>
+                                </svg>
+                            </div>
+                            <div class="modality-details">
+                                <span class="modality-name">Intraoral Photo (Camera)</span>
+                                <span class="modality-hint">Direct visual photography of teeth and gingiva</span>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Subtype selection for X-Ray -->
+                <div class="subtype-container" id="subtypeWrapper">
+                    <label for="modalitySubtype" class="sub-label">Radiograph Projection Subtype:</label>
+                    <select id="modalitySubtype" name="modality_subtype" class="form-control form-control-sm">
+                        <option value="panoramic" selected>Panoramic (Orthopantomogram - OPG)</option>
+                        <option value="periapical">Periapical Radiograph (PA)</option>
+                        <option value="bitewing">Bitewing Radiograph (BW)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 2. File Upload Area -->
+            <div class="card-section">
+                <label class="section-label">2. Select Radiographic or Photographic File <span class="required">*</span></label>
+                <div class="dropzone" id="dropzone">
+                    <input type="file" id="fileInput" name="file" accept=".jpg,.jpeg,.png,.dcm,.dicom" class="file-hidden-input">
+                    <div class="dropzone-content" id="dropzoneEmpty">
+                        <div class="dropzone-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                            </svg>
+                        </div>
+                        <h4 class="dropzone-title">Drag & drop dental image here</h4>
+                        <p class="dropzone-desc">or <span class="text-primary font-bold">browse your computer</span></p>
+                        <div class="file-formats-tag">Supports: <strong>JPG, PNG, DICOM (.dcm)</strong> (Max 32MB)</div>
+                    </div>
+
+                    <!-- File Selected Preview State -->
+                    <div class="dropzone-preview hidden" id="dropzonePreview">
+                        <div class="preview-thumb-box">
+                            <img id="previewImg" src="" alt="Selected File Preview" class="preview-img">
+                            <div id="dicomBadge" class="dicom-file-badge hidden">
+                                <span class="badge-icon">DICOM</span>
+                                <span class="badge-sub">16-bit Medical Dataset</span>
+                            </div>
+                        </div>
+                        <div class="preview-info">
+                            <span class="preview-filename" id="previewFilename">image.png</span>
+                            <span class="preview-filesize" id="previewFilesize">1.4 MB</span>
+                            <button type="button" class="btn btn-outline-danger btn-xs" id="btnRemoveFile">Change Image</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preloaded Sample Cases Quick Buttons -->
+                <div class="quick-samples-bar">
+                    <span class="samples-title">Or test with clinical sample:</span>
+                    <div class="sample-pills">
+                        <button type="button" class="sample-pill" onclick="loadSampleCase('sample_panoramic_xray.png', 'xray', 'panoramic')">
+                            Panoramic X-Ray
+                        </button>
+                        <button type="button" class="sample-pill" onclick="loadSampleCase('sample_periapical_xray.png', 'xray', 'periapical')">
+                            Periapical X-Ray
+                        </button>
+                        <button type="button" class="sample-pill" onclick="loadSampleCase('sample_intraoral_photo.png', 'intraoral', 'intraoral_photo')">
+                            Intraoral Photo
+                        </button>
+                        <button type="button" class="sample-pill" onclick="loadSampleCase('sample_dental_radiograph.dcm', 'xray', 'panoramic')">
+                            16-bit DICOM
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Patient Demographics & Analysis Launch -->
+        <div class="upload-right-card">
+            <div class="card-section">
+                <label class="section-label">3. Patient Demographics & Record (Optional)</label>
+                <p class="form-help-text">Patient identifiers are stored securely and stripped from imaging before processing (HIPAA de-identification).</p>
+
+                <div class="form-group">
+                    <label for="patient_id" class="form-label">Patient Record ID / Chart #</label>
+                    <input type="text" id="patient_id" name="patient_id" class="form-control" placeholder="e.g. PT-2026-4401" value="{{ default_patient_id or '' }}">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group form-col">
+                        <label for="age" class="form-label">Patient Age</label>
+                        <input type="number" id="age" name="age" class="form-control" placeholder="e.g. 38" min="1" max="120">
+                    </div>
+                    <div class="form-group form-col">
+                        <label for="gender" class="form-label">Gender</label>
+                        <select id="gender" name="gender" class="form-control">
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other / Unspecified</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="symptoms" class="form-label">Chief Complaint & Clinical Symptoms</label>
+                    <textarea id="symptoms" name="symptoms" class="form-control" rows="3" placeholder="e.g. Cold sensitivity in lower left quadrant, localized bleeding upon brushing, routine recall exam..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="doctor_notes" class="form-label">Preliminary Doctor Notes</label>
+                    <textarea id="doctor_notes" name="doctor_notes" class="form-control" rows="2" placeholder="e.g. Evaluating tooth 36 and adjacent alveolar crest for restorative treatment."></textarea>
+                </div>
+            </div>
+
+            <!-- Launch Button & Analysis Progress -->
+            <div class="card-section launch-section">
+                <button type="submit" id="btnSubmitAnalyze" class="btn btn-primary btn-block btn-lg">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polygon points="10 8 16 12 10 16 10 8"/>
+                    </svg>
+                    Run DentAI Deep Analysis
+                </button>
+
+                <!-- Processing Spinner Modal/Overlay -->
+                <div id="analysisLoadingState" class="analysis-loading hidden">
+                    <div class="spinner-medical"></div>
+                    <h4 class="loading-title">Analyzing Dental Presentation...</h4>
+                    <p class="loading-step" id="loadingStepText">1. Anonymizing & validating image quality...</p>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill" id="progressBarFill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endblock %}
+

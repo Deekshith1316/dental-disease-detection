@@ -1,0 +1,15 @@
+# DentAI Requirements
+Flask>=3.0.0
+flask-cors>=4.0.0
+numpy>=1.24.0
+Pillow>=10.0.0
+pydicom>=2.4.0
+reportlab>=4.0.0
+opencv-python-headless>=4.8.0
+matplotlib>=3.8.0
+# Keras runtime for the supplied dental cavity classifier
+tensorflow>=2.20.0
+# For full PyTorch deep learning & YOLO training (optional/recommended when GPU/wheels available):
+# torch>=2.2.0
+# torchvision>=0.17.0
+# ultralytics>=8.1.0

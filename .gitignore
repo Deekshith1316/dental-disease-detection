@@ -1,0 +1,6 @@
+venv/
+venv-1/
+pycache/*.py[cod]
+*.db
+*.keras
+.env
