@@ -1,4 +1,4 @@
-# DentAI - Automated Dental Disease Detection & Tooth Structure Analysis System
+# Dental Detection Using Deep Learning Model
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Flask 3.0+](https://img.shields.io/badge/Flask-3.1-emerald.svg)](https://flask.palletsprojects.com/)
