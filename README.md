@@ -1,0 +1,2 @@
+# dental-disease-detection
+DENTAL DISEASE DETECTION USING DEEP LEARNING
